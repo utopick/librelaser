@@ -121,3 +121,5 @@ Web Bluetooth works in Chrome on Android, Windows, macOS, Linux and ChromeOS. It
 - The units of the GAME_SETUP fields, and what the unknown byte of REPORT_SHOT_FIRED means.
 - The LED colour indexes, sound indexes and volume range.
 - What firmware versions people's blasters have, and whether older ones answer all of this.
+- Whether a blaster in base station mode keeps its connection to the phone if the phone stays in range. If it does, the phone could read scores live during the game and there would be nothing to resync at the end.
+- How long a blaster keeps its game stats after the game, and whether turning it off loses them.

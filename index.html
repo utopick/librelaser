@@ -177,6 +177,7 @@ if (typeof module !== "undefined") module.exports = P;
 
 <script>
 const $ = (id) => document.getElementById(id), TEAMS = ["Team 1", "Team 2", "Free for all"];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const blasters = [], logLines = [], stats = {}, shots = {};
 let pending = 0;
 
@@ -207,10 +208,14 @@ async function connect(b) {
   if (b.on) return true;
   try {
     log(b, "..", `connecting to ${b.dev.name || b.dev.id}`);
-    const svc = await (await b.dev.gatt.connect()).getPrimaryService(P.SVC);
+    // Android can sit on a connect for 30 s or more: give up after 10 s so one blaster never stalls the rest.
+    const server = await Promise.race([b.dev.gatt.connect(), sleep(10000).then(() => { b.dev.gatt.disconnect(); throw new Error("timed out after 10 s"); })]);
+    const svc = await server.getPrimaryService(P.SVC);
     b.chr = await svc.getCharacteristic(P.WRITE);
     const nt = await svc.getCharacteristic(P.NOTIFY);
-    nt.addEventListener("characteristicvaluechanged", (e) => onReport(b, new Uint8Array(e.target.value.buffer)));
+    b.onNote ||= (e) => onReport(b, new Uint8Array(e.target.value.buffer));
+    nt.removeEventListener("characteristicvaluechanged", b.onNote); // Chrome may hand back the same object after a reconnect
+    nt.addEventListener("characteristicvaluechanged", b.onNote);
     await nt.startNotifications();
     b.on = true; log(b, "ok", "connected"); render();
     ["REQUEST_PLAYER_ID", "REQUEST_TEAM", "REQUEST_BLASTER_ATTRIBUTES", "REQUEST_FIRMWARE_VER", "REQUEST_BATTERY_LEVEL", "REQUEST_GAME_STATUS"].forEach((c) => send(b, c));
@@ -287,8 +292,8 @@ function renderTargets() {
 function renderBoard() {
   const players = blasters.map((b) => b.player);
   if (!Object.keys(stats).length && !Object.keys(shots).length) return ($("board").innerHTML = "");
-  const rows = P.scoreboard(players, stats, shots);
-  $("board").innerHTML = `<table><tr><th>Player</th><th>Hits</th><th>KOs</th><th>Hit</th><th>KO'd</th><th>Shots</th></tr>${rows
+  const rows = P.scoreboard(players, stats, shots), done = blasters.filter(complete).length;
+  $("board").innerHTML = `<p class="${done < blasters.length ? "warn" : "stats"}">Full scores from ${done} of ${blasters.length} blasters</p><table><tr><th>Player</th><th>Hits</th><th>KOs</th><th>Hit</th><th>KO'd</th><th>Shots</th></tr>${rows
     .map((r) => `<tr><td>${r.player}</td><td>${r.hits}</td><td>${r.knockouts}</td><td>${r.hitsTaken}</td><td>${r.knockedOut}</td><td>${r.shots ?? "?"}</td></tr>`).join("")}</table>`;
 }
 
@@ -313,14 +318,31 @@ $("start").onclick = () => {
 };
 $("stop").onclick = () => { each((b) => send(b, "END_GAME")); toast("End game sent"); };
 $("release").onclick = () => { each((b) => send(b, "DISENGAGE_BASE_STATION")); toast("Leave base mode sent"); };
+// What a blaster has not told us yet: its stats on each other player, and its shots fired.
+const missing = (b) => blasters.filter((o) => o !== b && !(stats[b.player] || {})[o.player]).map((o) => o.player);
+const complete = (b) => !missing(b).length && shots[b.player] != null;
+// The old app stalled here. We go one blaster at a time (Android connects badly in parallel), ask only for what
+// is missing, and go round again up to 5 times, so a blaster that was slow or out of range gets another chance.
 $("collect").onclick = async () => {
-  for (const b of blasters) {
-    if (!(await connect(b))) continue;
-    blasters.forEach((o) => o !== b && send(b, "REQUEST_STAT_ON_PLAYER", [o.player]));
-    send(b, "REQUEST_GAME_STATUS");
-    send(b, "REQUEST_GAME_UPDATE");
+  const btn = $("collect");
+  btn.disabled = true;
+  for (let pass = 1; pass <= 5; pass++) {
+    const todo = blasters.filter((b) => !complete(b));
+    if (!todo.length) break;
+    log(null, "..", `collecting scores, round ${pass}: ${todo.map((b) => b.label).join(" ")}`);
+    for (const b of todo) {
+      btn.textContent = `Collecting ${b.label} (round ${pass})`;
+      if (!(await connect(b))) continue;
+      missing(b).forEach((p) => send(b, "REQUEST_STAT_ON_PLAYER", [p]));
+      send(b, "REQUEST_GAME_STATUS");
+      while (b.q.length && b.on) await sleep(100);
+      await sleep(1500); // time for the answers to come back
+    }
   }
-  toast("Asking every blaster for its scores");
+  btn.disabled = false; btn.textContent = "Collect scores";
+  const left = blasters.filter((b) => !complete(b));
+  toast(left.length ? `No full answer from ${left.map((b) => b.label).join(", ")}: tap Collect scores again` : "Scores collected from every blaster");
+  render();
 };
 
 // Command picker: every command from the protocol, with one box per argument.
