@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LibreLaser test bench</title>
+<!--
+  LibreLaser test bench: connects to Laser Ops Pro blasters over Web Bluetooth, logs every message,
+  sends any command and runs a base station ("long play") game with a scoreboard.
+  The protocol is in docs/PROTOCOL.md. script#proto is pure (no DOM) and tested by tests/protocol.test.js.
+-->
+<style>
+  :root { color-scheme: dark; --bg:#111; --fg:#eee; --dim:#999; --card:#1d1d1d; --acc:#f60; --ok:#3c6; --bad:#e44; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.35 system-ui, sans-serif; padding:12px; max-width:720px; margin:auto; }
+  h1 { font-size:20px; margin:4px 0 12px; } h1 b { color:var(--acc); }
+  h2 { font-size:16px; margin:0 0 8px; color:var(--acc); text-transform:uppercase; letter-spacing:.05em; }
+  section { background:var(--card); border-radius:10px; padding:12px; margin-bottom:12px; }
+  button { font:inherit; font-weight:600; min-height:48px; padding:0 14px; border:0; border-radius:8px; background:#333; color:var(--fg); }
+  button.main { background:var(--acc); color:#000; }
+  button:disabled { opacity:.4; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0; align-items:center; }
+  .row > button { flex:1 1 auto; }
+  label { display:flex; flex-direction:column; font-size:13px; color:var(--dim); flex:1 1 140px; }
+  input, select { font:inherit; min-height:44px; background:#000; color:var(--fg); border:1px solid #444; border-radius:6px; padding:0 8px; }
+  .blaster { border-left:6px solid #555; }
+  .blaster.on { border-color:var(--ok); } .blaster.off { border-color:var(--bad); }
+  .stats { font-variant-numeric:tabular-nums; color:var(--dim); font-size:14px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  td, th { padding:6px 4px; text-align:right; border-bottom:1px solid #333; } td:first-child, th:first-child { text-align:left; }
+  pre { background:#000; padding:8px; border-radius:6px; max-height:45vh; overflow:auto; font-size:12px; white-space:pre-wrap; margin:6px 0 0; }
+  .warn { color:#fc6; }
+  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#333; padding:10px 16px; border-radius:8px; display:none; }
+</style>
+</head>
+<body>
+<h1><b>LibreLaser</b> test bench</h1>
+<p id="nobt" class="warn" hidden>This browser has no Web Bluetooth. Use Chrome on Android or on a computer, or Bluefy on an iPhone or iPad.</p>
+
+<section>
+  <h2>Blasters</h2>
+  <div class="row">
+    <button class="main" id="add" title="Pick a blaster from the browser's list">Add blaster</button>
+    <button id="addAll" title="Use this if the blaster does not show up in the normal list">Show all devices</button>
+  </div>
+  <div id="list"></div>
+</section>
+
+<section>
+  <h2>Long play game</h2>
+  <p class="stats">Each blaster gets its player ID and team from its card. Start sets up every connected blaster, puts it in base station mode and starts the countdown, and then you can walk away from the phone. When the game is over, tap Collect scores.</p>
+  <div class="row">
+    <label>Game length (min)<input id="gLen" type="number" min="1" max="1092" value="10"></label>
+    <label>Countdown (s)<input id="gCount" type="number" min="0" max="65" value="10"></label>
+    <label>Lives (255 = no limit)<input id="gLives" type="number" min="0" max="255" value="255"></label>
+  </div>
+  <div class="row">
+    <label>Knockout time added each time<input id="gInc" type="number" min="0" max="255" value="0"></label>
+    <label>Knockout time max<input id="gMax" type="number" min="0" max="255" value="0"></label>
+  </div>
+  <div class="row">
+    <label>Health drain starts at (s)<input id="gDrainAt" type="number" min="0" max="65535" value="0"></label>
+    <label>Drain every (s)<input id="gDrainEvery" type="number" min="0" max="255" value="0"></label>
+    <label>Drain amount (0 = off)<input id="gDrainBy" type="number" min="0" max="255" value="0"></label>
+  </div>
+  <div class="row">
+    <button class="main" id="start" title="Set up every connected blaster and start the game">Start</button>
+    <button id="stop" title="Send END_GAME to every connected blaster">End game</button>
+    <button id="collect" title="Reconnect to every blaster and ask for its scores">Collect scores</button>
+    <button id="release" title="Take every blaster out of base station mode">Leave base mode</button>
+  </div>
+  <div id="board"></div>
+</section>
+
+<section>
+  <h2>Send a command</h2>
+  <div class="row">
+    <label>To<select id="cTo"></select></label>
+    <label>Command<select id="cCmd"></select></label>
+  </div>
+  <div class="row" id="cArgs"></div>
+  <div class="row"><button class="main" id="cSend" title="Send this command">Send</button></div>
+  <div class="row">
+    <label>Raw bytes in hex, for example 4e 01 00<input id="raw" placeholder="4e 01 00" autocapitalize="off"></label>
+    <button id="rawSend" title="Send these bytes as they are">Send raw</button>
+  </div>
+</section>
+
+<section>
+  <h2>Log</h2>
+  <div class="row">
+    <button id="copy" title="Copy the whole log to paste it somewhere">Copy log</button>
+    <button id="save" title="Download the whole log as a text file">Save log</button>
+    <button id="clear" title="Empty the log">Clear</button>
+  </div>
+  <pre id="log"></pre>
+</section>
+<div id="toast"></div>
+
+<script id="proto">
+// Laser Ops Pro protocol, from docs/PROTOCOL.md. Arg specs: "name" = 1 byte, "name:16" = 2 bytes big-endian, "name:text" = rest as text.
+const P = {
+  SVC: "073e1435-85d1-455c-97cd-0b8262f20eac",
+  NOTIFY: "073e1382-85d1-455c-97cd-0b8262f20eac",
+  WRITE: "073e1383-85d1-455c-97cd-0b8262f20eac",
+  CMDS: {
+    REQUEST_MAC_ID: [0x20, []], REQUEST_TEAM: [0x33, []], REQUEST_BLASTER_TYPE: [0x34, []],
+    REQUEST_BLASTER_ATTRIBUTES: [0x35, []],
+    SET_BLASTER_ATTRIBUTES: [0x36, ["sound", "maxAmmo", "damage", "reload", "fireRate", "type", "maxHp", "level", "name1", "name2", "unused", "koTime"]],
+    POWER_SHOT_ENABLE: [0x37, ["damage", "ammoCost", "sound"]],
+    REQUEST_HIT_POINTS: [0x38, []], SET_HIT_POINTS: [0x39, ["hp"]],
+    REQUEST_AMMO_LEVEL: [0x3a, []], SET_AMMO_LEVEL: [0x3b, ["ammo"]],
+    SET_RESPAWN_TIME: [0x3c, ["seconds"]], SET_TEAM: [0x3d, ["team"]],
+    REQUEST_GAME_UPDATE: [0x40, []], START_GAME: [0x41, ["delayMs:16"]], END_GAME: [0x42, []],
+    SET_SOUND_PACKAGE: [0x43, ["sound"]], SET_PLAYER_ID: [0x44, ["player"]], SET_BLASTER_TYPE: [0x46, ["type"]],
+    REQUEST_GAME_STATUS: [0x47, []], REQUEST_PLAYER_ID: [0x48, []],
+    SET_PLAYER_AND_TEAM: [0x49, ["player", "team"]],
+    GAME_SETUP: [0x4a, ["koInc", "koMax", "lives", "length:16", "drainAt:16", "drainEvery", "drainBy", "delayMs:16"]],
+    REQUEST_FIRMWARE_VER: [0x4b, []],
+    SET_DISABLED_COOLDOWN_DURATION: [0x4c, ["duration", "increment", "max"]],
+    SET_DAMAGE_MODIFIER: [0x4d, ["multiplier", "subtract"]],
+    PLAY_SOUND: [0x4e, ["sound", "interrupt"]], TOGGLE_DEVICE_SOUND: [0x4f, ["on"]],
+    OVERRIDE_LED_COLOR: [0x50, ["color", "seconds"]], REQUEST_BATTERY_LEVEL: [0x51, []],
+    HEALING_MODE_ENABLE: [0x53, ["healing", "ammoCost", "sound"]],
+    REQUEST_STAT_ON_PLAYER: [0x54, ["player"]], REQUEST_DAMAGE_MODIFIER: [0x55, []],
+    CLEAR_BLASTER_ATTRIBUTE: [0x56, []], SAVE_BLASTER_ATTRIBUTE: [0x57, []],
+    ENGAGE_BASE_STATION: [0x58, []], DISENGAGE_BASE_STATION: [0x59, []],
+    SIMULATE_HIT: [0x5a, ["shooter", "team", "damage", "powerShot", "healing"]],
+    SET_VOLUME: [0x5b, ["volume"]], HEALING_MODE_DISABLE: [0x5c, []],
+  },
+  REPORTS: {
+    0x20: ["MAC_ID", ["address:text"]], 0x30: ["HIT", ["team", "shooter", "damage", "hp"]],
+    0x31: ["RELOAD", ["ammo"]], 0x32: ["SHOT_FIRED", ["unknown", "ammo"]], 0x33: ["TEAM", ["team"]],
+    0x34: ["BLASTER_TYPE", ["type"]],
+    0x35: ["BLASTER_ATTRIBUTES", ["sound", "maxAmmo", "damage", "reload", "fireRate", "type", "maxHp", "level", "name1", "name2", "unused", "koTime"]],
+    0x38: ["HIT_POINTS", ["hp"]], 0x3a: ["AMMO_LEVEL", ["ammo"]], 0x3e: ["PLAYER_DISABLED", []],
+    0x3f: ["PLAYER_RESPAWN", []], 0x40: ["GAME_UPDATE", ["knockouts", "ammo", "hp"]],
+    0x47: ["GAME_STATUS", ["shots:16"]], 0x48: ["PLAYER_ID", ["player"]], 0x49: ["TRIGGER_PULLED", []],
+    0x4b: ["FIRMWARE_VER", ["version"]], 0x4d: ["DAMAGE_MODIFIER", ["multiplier", "subtract"]],
+    0x51: ["BATTERY_LEVEL", ["battery:16"]], 0x52: ["RELOAD_START", []],
+    0x54: ["STAT_ON_PLAYER", ["hits:16", "knockouts", "player"]],
+  },
+  encode(name, args = []) {
+    const [code, spec] = P.CMDS[name], out = [code];
+    if (args.length !== spec.length) throw new Error(`${name} needs ${spec.length} values`);
+    spec.forEach((s, i) => {
+      const v = +args[i], wide = s.endsWith(":16"), max = wide ? 0xffff : 0xff;
+      if (!Number.isInteger(v) || v < 0 || v > max) throw new Error(`${s.split(":")[0]} must be 0 to ${max}`);
+      wide ? out.push(v >> 8, v & 0xff) : out.push(v);
+    });
+    return new Uint8Array(out);
+  },
+  // Blasters are untrusted input: short packets give missing fields, never a throw.
+  decode(bytes) {
+    const b = [...bytes], [name, spec] = P.REPORTS[b[0]] || [`UNKNOWN_0x${(b[0] ?? 0).toString(16)}`, []], f = {};
+    let i = 1;
+    for (const s of spec) {
+      const [k, t] = s.split(":");
+      if (t === "text") { f[k] = String.fromCharCode(...b.slice(i)); i = b.length; }
+      else if (t === "16") { if (i + 1 < b.length) f[k] = (b[i] << 8) | b[i + 1]; i += 2; }
+      else { if (i < b.length) f[k] = b[i]; i++; }
+    }
+    return { code: b[0], name, f, extra: b.slice(i) };
+  },
+  hex: (bytes) => [...bytes].map((x) => x.toString(16).padStart(2, "0")).join(" "),
+  // stats[victimPlayer][shooterPlayer] = {hits, knockouts}, shots[player] = shots fired
+  scoreboard(players, stats, shots) {
+    return players.map((p) => {
+      const given = (k) => players.reduce((n, v) => n + (((stats[v] || {})[p] || {})[k] || 0), 0),
+        taken = (k) => Object.values(stats[p] || {}).reduce((n, s) => n + (s[k] || 0), 0);
+      return { player: p, hits: given("hits"), knockouts: given("knockouts"), hitsTaken: taken("hits"), knockedOut: taken("knockouts"), shots: shots[p] ?? null };
+    }).sort((a, b) => b.knockouts - a.knockouts || b.hits - a.hits);
+  },
+};
+if (typeof module !== "undefined") module.exports = P;
+</script>
+
+<script>
+const $ = (id) => document.getElementById(id), TEAMS = ["Team 1", "Team 2", "Free for all"];
+const blasters = [], logLines = [], stats = {}, shots = {};
+let pending = 0;
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), 2500); }
+function log(b, dir, text) {
+  const line = `${new Date().toISOString().slice(11, 23)} ${b ? b.label : "--"} ${dir} ${text}`;
+  logLines.push(line); if (logLines.length > 20000) logLines.shift();
+  const el = $("log"), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+  el.textContent = logLines.slice(-400).join("\n");
+  if (atEnd) el.scrollTop = el.scrollHeight;
+}
+
+if (!navigator.bluetooth) { $("nobt").hidden = false; document.querySelectorAll("button").forEach((x) => (x.disabled = true)); }
+
+async function addBlaster(all) {
+  try {
+    const dev = await navigator.bluetooth.requestDevice(all ? { acceptAllDevices: true, optionalServices: [P.SVC] } : { filters: [{ services: [P.SVC] }] });
+    if (blasters.some((b) => b.dev.id === dev.id)) return toast("That blaster is already in the list");
+    const n = blasters.length + 1;
+    const b = { dev, label: `B${n}`, player: n, team: 2, q: [], st: {}, on: false };
+    blasters.push(b);
+    dev.addEventListener("gattserverdisconnected", () => { b.on = false; b.chr = null; log(b, "!!", "disconnected"); render(); });
+    await connect(b);
+  } catch (e) { if (e.name !== "NotFoundError") toast(e.message); }
+}
+
+async function connect(b) {
+  if (b.on) return true;
+  try {
+    log(b, "..", `connecting to ${b.dev.name || b.dev.id}`);
+    const svc = await (await b.dev.gatt.connect()).getPrimaryService(P.SVC);
+    b.chr = await svc.getCharacteristic(P.WRITE);
+    const nt = await svc.getCharacteristic(P.NOTIFY);
+    nt.addEventListener("characteristicvaluechanged", (e) => onReport(b, new Uint8Array(e.target.value.buffer)));
+    await nt.startNotifications();
+    b.on = true; log(b, "ok", "connected"); render();
+    ["REQUEST_PLAYER_ID", "REQUEST_TEAM", "REQUEST_BLASTER_ATTRIBUTES", "REQUEST_FIRMWARE_VER", "REQUEST_BATTERY_LEVEL", "REQUEST_GAME_STATUS"].forEach((c) => send(b, c));
+    return true;
+  } catch (e) { log(b, "!!", `connect failed: ${e.message}`); render(); return false; }
+}
+
+function onReport(b, bytes) {
+  const r = P.decode(bytes);
+  Object.assign(b.st, r.f);
+  if (r.name === "STAT_ON_PLAYER" && r.f.player != null) (stats[b.player] ||= {})[r.f.player] = { hits: r.f.hits, knockouts: r.f.knockouts };
+  if (r.name === "GAME_STATUS" && r.f.shots != null) shots[b.player] = r.f.shots;
+  log(b, "<-", `${P.hex(bytes)}  ${r.name} ${JSON.stringify(r.f)}${r.extra.length ? " +" + P.hex(r.extra) : ""}`);
+  render();
+}
+
+function send(b, name, args) {
+  try { queue(b, P.encode(name, args), name); } catch (e) { toast(e.message); }
+}
+function queue(b, bytes, what) { b.q.push([bytes, what]); }
+
+// The official app waits 0.1 s between commands (BLEManager.BLE_INTERVAL).
+setInterval(async () => {
+  if (pending) return;
+  for (const b of blasters) {
+    if (!b.on || !b.chr || !b.q.length) continue;
+    const [bytes, what] = b.q.shift();
+    pending++;
+    try {
+      await (b.chr.properties.writeWithoutResponse ? b.chr.writeValueWithoutResponse(bytes) : b.chr.writeValueWithResponse(bytes));
+      log(b, "->", `${P.hex(bytes)}  ${what}`);
+    } catch (e) { log(b, "!!", `write ${what} failed: ${e.message}`); }
+    pending--;
+  }
+}, 100);
+
+function render() {
+  $("list").innerHTML = "";
+  blasters.forEach((b, i) => {
+    const s = b.st, el = document.createElement("div");
+    el.innerHTML = `<section class="blaster ${b.on ? "on" : "off"}">
+      <div class="row"><strong></strong></div>
+      <div class="stats"></div>
+      <div class="row">
+        <label>Player ID<input type="number" min="1" max="255" data-k="player"></label>
+        <label>Team<select data-k="team">${TEAMS.map((t, j) => `<option value="${j}">${t}</option>`).join("")}</select></label>
+      </div>
+      <div class="row">
+        <button data-a="con" title="Connect to this blaster again">Reconnect</button>
+        <button data-a="ask" title="Ask the blaster for its current state">Refresh</button>
+        <button data-a="beep" title="Play a sound on this blaster to find it">Beep</button>
+        <button data-a="drop" title="Disconnect and remove it from the list">Remove</button>
+      </div></section>`;
+    el.querySelector("strong").textContent = `${b.label} · ${b.dev.name || "unnamed"} · ${b.on ? "connected" : "not connected"}${b.q.length ? ` · ${b.q.length} waiting` : ""}`;
+    el.querySelector(".stats").textContent = ["hp", "maxHp", "ammo", "maxAmmo", "team", "player", "type", "knockouts", "shots", "battery", "version"]
+      .filter((k) => s[k] != null).map((k) => `${k} ${s[k]}`).join(" · ") || "no reports yet";
+    el.querySelectorAll("[data-k]").forEach((inp) => { inp.value = b[inp.dataset.k]; inp.onchange = () => { b[inp.dataset.k] = +inp.value; renderTargets(); }; });
+    el.querySelector("[data-a=con]").onclick = () => connect(b);
+    el.querySelector("[data-a=ask]").onclick = () => ["REQUEST_HIT_POINTS", "REQUEST_AMMO_LEVEL", "REQUEST_TEAM", "REQUEST_PLAYER_ID", "REQUEST_GAME_UPDATE", "REQUEST_GAME_STATUS", "REQUEST_BATTERY_LEVEL"].forEach((c) => send(b, c));
+    el.querySelector("[data-a=beep]").onclick = () => send(b, "PLAY_SOUND", [0, 1]);
+    el.querySelector("[data-a=drop]").onclick = () => { blasters.splice(i, 1); b.dev.gatt.disconnect(); render(); };
+    $("list").append(el);
+  });
+  renderTargets();
+  renderBoard();
+}
+
+function renderTargets() {
+  const keep = $("cTo").value;
+  $("cTo").innerHTML = `<option value="all">Every connected blaster</option>` + blasters.map((b, i) => `<option value="${i}">${b.label} (player ${b.player})</option>`).join("");
+  if ([...$("cTo").options].some((o) => o.value === keep)) $("cTo").value = keep;
+}
+
+function renderBoard() {
+  const players = blasters.map((b) => b.player);
+  if (!Object.keys(stats).length && !Object.keys(shots).length) return ($("board").innerHTML = "");
+  const rows = P.scoreboard(players, stats, shots);
+  $("board").innerHTML = `<table><tr><th>Player</th><th>Hits</th><th>KOs</th><th>Hit</th><th>KO'd</th><th>Shots</th></tr>${rows
+    .map((r) => `<tr><td>${r.player}</td><td>${r.hits}</td><td>${r.knockouts}</td><td>${r.hitsTaken}</td><td>${r.knockedOut}</td><td>${r.shots ?? "?"}</td></tr>`).join("")}</table>`;
+}
+
+const each = (fn) => blasters.filter((b) => b.on).forEach(fn);
+$("add").onclick = () => addBlaster(false);
+$("addAll").onclick = () => addBlaster(true);
+
+$("start").onclick = () => {
+  const v = (id) => +$(id).value, delay = v("gCount") * 1000;
+  const ids = blasters.map((b) => b.player);
+  if (new Set(ids).size !== ids.length) return toast("Two blasters have the same player ID");
+  if (!blasters.some((b) => b.on)) return toast("No blaster is connected");
+  for (const k in stats) delete stats[k];
+  for (const k in shots) delete shots[k];
+  each((b) => {
+    send(b, "SET_PLAYER_AND_TEAM", [b.player, b.team]);
+    send(b, "GAME_SETUP", [v("gInc"), v("gMax"), v("gLives"), v("gLen") * 60, v("gDrainAt"), v("gDrainEvery"), v("gDrainBy"), delay]);
+    send(b, "ENGAGE_BASE_STATION");
+    send(b, "START_GAME", [delay]);
+  });
+  toast("Game sent to every connected blaster");
+};
+$("stop").onclick = () => { each((b) => send(b, "END_GAME")); toast("End game sent"); };
+$("release").onclick = () => { each((b) => send(b, "DISENGAGE_BASE_STATION")); toast("Leave base mode sent"); };
+$("collect").onclick = async () => {
+  for (const b of blasters) {
+    if (!(await connect(b))) continue;
+    blasters.forEach((o) => o !== b && send(b, "REQUEST_STAT_ON_PLAYER", [o.player]));
+    send(b, "REQUEST_GAME_STATUS");
+    send(b, "REQUEST_GAME_UPDATE");
+  }
+  toast("Asking every blaster for its scores");
+};
+
+// Command picker: every command from the protocol, with one box per argument.
+$("cCmd").innerHTML = Object.keys(P.CMDS).map((c) => `<option>${c}</option>`).join("");
+$("cCmd").onchange = () => {
+  $("cArgs").innerHTML = P.CMDS[$("cCmd").value][1].map((s) => `<label>${s.replace(":16", " (0-65535)")}<input type="number" min="0" value="0"></label>`).join("");
+};
+$("cCmd").onchange();
+const targets = () => ($("cTo").value === "all" ? blasters.filter((b) => b.on) : [blasters[+$("cTo").value]].filter(Boolean));
+$("cSend").onclick = () => {
+  const args = [...$("cArgs").querySelectorAll("input")].map((x) => x.value);
+  try { const bytes = P.encode($("cCmd").value, args); targets().forEach((b) => queue(b, bytes, $("cCmd").value)); toast("Sent"); }
+  catch (e) { toast(e.message); }
+};
+$("rawSend").onclick = () => {
+  const parts = $("raw").value.trim().split(/[\s,]+/).filter(Boolean);
+  if (!parts.length || parts.some((p) => !/^(0x)?[0-9a-f]{1,2}$/i.test(p))) return toast("Write bytes in hex, like 4e 01 00");
+  const bytes = new Uint8Array(parts.map((p) => parseInt(p, 16)));
+  targets().forEach((b) => queue(b, bytes, "raw"));
+  toast("Sent");
+};
+
+$("copy").onclick = () => navigator.clipboard.writeText(logLines.join("\n")).then(() => toast("Log copied"), () => toast("Could not copy, use Save log"));
+$("save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([logLines.join("\n")], { type: "text/plain" }));
+  a.download = `librelaser-log-${new Date().toISOString().slice(0, 19).replace(/:/g, "")}.txt`;
+  a.click(); toast("Log saved");
+};
+$("clear").onclick = () => { logLines.length = 0; $("log").textContent = ""; toast("Log cleared"); };
+</script>
+</body>
+</html>
