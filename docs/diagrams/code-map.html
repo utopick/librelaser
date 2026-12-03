@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Where things live in LibreLaser</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f4f5f7; color: #14181d; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1000px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #5d6673; margin-bottom: 0.5rem; }
+    h1 { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 1.25rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; line-height: 1.3; color: #5d6673; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Tree · LibreLaser</p>
+    <h1>Where things live in LibreLaser</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="code-map-title code-map-desc">
+        <title id="code-map-title">Where things live in LibreLaser</title>
+        <desc id="code-map-desc">The LibreLaser repository: index.html holds the tested protocol script and the main script (connection, send queue, screen), next to the protocol notes, the manual and the protocol tests, each with where to make a change.</desc>
+        <rect width="100%" height="100%" fill="#f4f5f7"/>
+        <line x1="480" y1="92" x2="480" y2="124" stroke="#5d6673" stroke-width="1"/>
+        <line x1="132" y1="124" x2="828" y2="124" stroke="#5d6673" stroke-width="1"/>
+        <line x1="132" y1="124" x2="132" y2="156" stroke="#5d6673" stroke-width="1"/>
+        <line x1="364" y1="124" x2="364" y2="156" stroke="#5d6673" stroke-width="1"/>
+        <line x1="596" y1="124" x2="596" y2="156" stroke="#5d6673" stroke-width="1"/>
+        <line x1="828" y1="124" x2="828" y2="156" stroke="#5d6673" stroke-width="1"/>
+        <line x1="132" y1="208" x2="132" y2="268" stroke="#5d6673" stroke-width="1"/>
+        <line x1="132" y1="268" x2="828" y2="268" stroke="#5d6673" stroke-width="1"/>
+        <line x1="132" y1="268" x2="132" y2="324" stroke="#5d6673" stroke-width="1"/>
+        <line x1="364" y1="268" x2="364" y2="324" stroke="#5d6673" stroke-width="1"/>
+        <line x1="596" y1="268" x2="596" y2="324" stroke="#5d6673" stroke-width="1"/>
+        <line x1="828" y1="268" x2="828" y2="324" stroke="#5d6673" stroke-width="1"/>
+        <rect x="244" y="300" width="704" height="112" rx="8" fill="none" stroke="#5d6673" stroke-width="0.8" stroke-dasharray="4,4"/>
+        <text x="256" y="400" fill="#5d6673" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" letter-spacing="0.18em">MAIN SCRIPT  ·  UI, BLUETOOTH, LOG</text>
+        <rect x="372" y="40" width="216" height="52" rx="6" fill="#ffffff" stroke="#14181d" stroke-width="1"/>
+        <text x="384" y="60" fill="#14181d" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600">librelaser/</text>
+        <text x="384" y="74" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">the repository</text>
+        <rect x="24" y="156" width="216" height="52" rx="6" fill="#ffffff" stroke="#14181d" stroke-width="1"/>
+        <text x="36" y="176" fill="#14181d" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600">index.html</text>
+        <text x="36" y="190" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">the whole app, one page</text>
+        <text x="36" y="202" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">layout and styles → the top</text>
+        <rect x="256" y="156" width="216" height="52" rx="6" fill="#ffffff" stroke="#14181d" stroke-width="0.8"/>
+        <text x="268" y="176" fill="#14181d" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600">docs/PROTOCOL.md</text>
+        <text x="268" y="190" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">what the blasters understand</text>
+        <text x="268" y="202" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">new finding → write it here</text>
+        <rect x="488" y="156" width="216" height="52" rx="6" fill="#ffffff" stroke="#14181d" stroke-width="0.8"/>
+        <text x="500" y="176" fill="#14181d" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600">docs/MANUAL.md</text>
+        <text x="500" y="190" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">how it all fits, with diagrams</text>
+        <text x="500" y="202" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">new feature → explain it here</text>
+        <rect x="720" y="156" width="216" height="52" rx="6" fill="#ffffff" stroke="#14181d" stroke-width="0.8"/>
+        <text x="732" y="176" fill="#14181d" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600">tests/protocol.test.js</text>
+        <text x="732" y="190" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">node --test, runs proto in a vm</text>
+        <text x="732" y="202" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">new command → add a test</text>
+        <rect x="24" y="324" width="216" height="52" rx="6" fill="rgba(41,118,151,0.08)" stroke="#297697" stroke-width="1"/>
+        <text x="36" y="344" fill="#14181d" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600">script#proto</text>
+        <text x="36" y="358" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">tables, encode, decode, scores</text>
+        <text x="36" y="370" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">add a command → P.CMDS</text>
+        <rect x="160" y="332" width="72" height="12" rx="2" fill="none" stroke="#297697" stroke-width="0.8"/>
+        <text x="196" y="341" fill="#297697" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.12em">PURE</text>
+        <rect x="256" y="324" width="216" height="52" rx="6" fill="#ffffff" stroke="#14181d" stroke-width="0.8"/>
+        <text x="268" y="344" fill="#14181d" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600">Connection</text>
+        <text x="268" y="358" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">connectNow: 10 s timeout, 3 s retry</text>
+        <text x="268" y="370" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">pairing trouble → connectNow</text>
+        <rect x="488" y="324" width="216" height="52" rx="6" fill="#ffffff" stroke="#14181d" stroke-width="0.8"/>
+        <text x="500" y="344" fill="#14181d" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600">Send queue and reports</text>
+        <text x="500" y="358" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">one write every 0.1 s, onReport</text>
+        <text x="500" y="370" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">new report → onReport</text>
+        <rect x="720" y="324" width="216" height="52" rx="6" fill="#ffffff" stroke="#14181d" stroke-width="0.8"/>
+        <text x="732" y="344" fill="#14181d" font-size="12" font-family="'Geist', system-ui, sans-serif" font-weight="600">Screen and controls</text>
+        <text x="732" y="358" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">cards, game buttons, picker, log</text>
+        <text x="732" y="370" fill="#4f5763" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">card → render · game → HTML</text>
+        <line x1="24" y1="476" x2="936" y2="476" stroke="rgba(20,24,29,0.12)" stroke-width="0.8"/>
+        <text x="24" y="496" fill="#5d6673" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="500" letter-spacing="0.18em">LEGEND</text>
+        <rect x="24" y="508" width="16" height="8" rx="2" fill="rgba(41,118,151,0.08)" stroke="#297697" stroke-width="1"/>
+        <text x="48" y="516" fill="#5d6673" font-size="9" font-family="'Geist', system-ui, sans-serif">Pure protocol code, tested without a browser</text>
+        <rect x="320" y="508" width="16" height="8" rx="2" fill="#ffffff" stroke="#14181d" stroke-width="1"/>
+        <text x="344" y="516" fill="#5d6673" font-size="9" font-family="'Geist', system-ui, sans-serif">File or part of a file</text>
+        <rect x="512" y="508" width="16" height="8" rx="2" fill="none" stroke="#5d6673" stroke-width="0.8" stroke-dasharray="4,4"/>
+        <text x="536" y="516" fill="#5d6673" font-size="9" font-family="'Geist', system-ui, sans-serif">Parts of the main script block</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

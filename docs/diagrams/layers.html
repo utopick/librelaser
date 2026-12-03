@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LibreLaser layers</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f4f5f7;
+      --color-ink:     #14181d;
+      --color-muted:   #5d6673;
+      --color-accent:  #297697;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      line-height: 1.3;
+      color: var(--color-muted);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Layer stack · LibreLaser</p>
+    <h1>From infrared to the test bench</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="layers-title layers-desc">
+        <title id="layers-title">From infrared to the test bench</title>
+        <desc id="layers-desc">Five layers from infrared shots and blaster firmware up through Bluetooth GATT and the byte protocol to the LibreLaser test bench page, with the protocol layer as the focus.</desc>
+        <rect width="100%" height="100%" fill="#f4f5f7"/>
+
+        <!-- Direction column -->
+        <text x="40" y="76" fill="#5d6673" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">YOUR SCREEN</text>
+        <line x1="72" y1="96" x2="72" y2="456" stroke="rgba(20,24,29,0.30)" stroke-width="1"/>
+        <polygon points="68,96 76,96 72,88" fill="#5d6673"/>
+        <text x="40" y="476" fill="#5d6673" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">THE BLASTERS</text>
+
+        <line x1="120" y1="96" x2="920" y2="96" stroke="rgba(20,24,29,0.12)" stroke-width="1"/>
+        <line x1="120" y1="456" x2="920" y2="456" stroke="rgba(20,24,29,0.12)" stroke-width="1"/>
+        <rect x="120" y="96" width="800" height="72" fill="#ffffff"/>
+        <text x="140" y="136" fill="#5d6673" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">L5</text>
+        <text x="200" y="130" fill="#14181d" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">Test bench page</text>
+        <text x="200" y="148" fill="#5d6673" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">index.html, in Chrome</text>
+        <text x="900" y="138" fill="#5d6673" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.08em">connect, queue, retry, log, scoreboard</text>
+        <line x1="120" y1="168" x2="920" y2="168" stroke="rgba(20,24,29,0.12)" stroke-width="1"/>
+        <rect x="120" y="168" width="800" height="72" fill="rgba(41,118,151,0.08)"/>
+        <rect x="120" y="168" width="800" height="72" fill="none" stroke="#297697" stroke-width="1.2"/>
+        <text x="140" y="208" fill="#297697" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em" font-weight="600">L4</text>
+        <text x="200" y="202" fill="#14181d" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">Protocol</text>
+        <text x="200" y="220" fill="#5d6673" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">script#proto · tests/protocol.test.js</text>
+        <text x="900" y="210" fill="#297697" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.08em">opcode byte + arguments, big-endian u16, no checksum</text>
+        <rect x="120" y="240" width="800" height="72" fill="#ffffff"/>
+        <text x="140" y="280" fill="#5d6673" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">L3</text>
+        <text x="200" y="274" fill="#14181d" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">Bluetooth LE GATT</text>
+        <text x="200" y="292" fill="#5d6673" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">service 073e1435 · write …1383 · notify …1382</text>
+        <text x="900" y="282" fill="#5d6673" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.08em">one command every 0.1 s</text>
+        <line x1="120" y1="312" x2="920" y2="312" stroke="rgba(20,24,29,0.12)" stroke-width="1"/>
+        <rect x="120" y="312" width="800" height="72" fill="#f4f5f7"/>
+        <text x="140" y="352" fill="#5d6673" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">L2</text>
+        <text x="200" y="346" fill="#14181d" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">Blaster firmware</text>
+        <text x="200" y="364" fill="#5d6673" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">inside each blaster</text>
+        <text x="900" y="354" fill="#5d6673" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.08em">counts HP, ammo and hits; runs base station games alone</text>
+        <line x1="120" y1="384" x2="920" y2="384" stroke="rgba(20,24,29,0.12)" stroke-width="1"/>
+        <rect x="120" y="384" width="800" height="72" fill="#ffffff"/>
+        <text x="140" y="424" fill="#5d6673" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">L1</text>
+        <text x="200" y="418" fill="#14181d" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">Infrared shots</text>
+        <text x="200" y="436" fill="#5d6673" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">blaster to blaster</text>
+        <text x="900" y="426" fill="#5d6673" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.08em">hit detection, never seen by the phone</text>
+
+        <!-- Caption -->
+        <text x="120" y="512" fill="#5d6673" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">FOCAL LAYER</text>
+        <text x="232" y="513" fill="#14181d" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif', serif">The protocol is the part read out of the official app; the test bench is built on top of it.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

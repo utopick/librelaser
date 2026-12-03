@@ -1,6 +1,6 @@
 # LibreLaser
 
-LibreLaser is a free, open-source replacement for the retired Laser Ops Pro phone app, so the blasters can still play linked games, run long games on their own and keep score. Right now it is a test bench: one web page that connects to several blasters over Web Bluetooth, logs every message they send and lets you send any command. What we know about the protocol is in [docs/PROTOCOL.md](docs/PROTOCOL.md).
+LibreLaser is a free, open-source replacement for the retired Laser Ops Pro phone app, so the blasters can still play linked games, run long games on their own and keep score. Right now it is a test bench: one web page that connects to several blasters over Web Bluetooth, logs every message they send and lets you send any command. What we know about the protocol is in [docs/PROTOCOL.md](docs/PROTOCOL.md), and [docs/MANUAL.md](docs/MANUAL.md) explains how everything fits together, with diagrams.
 
 ## Trying it on an Android phone
 
