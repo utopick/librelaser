@@ -199,13 +199,24 @@ async function addBlaster(all) {
     const n = blasters.length + 1;
     const b = { dev, label: `B${n}`, player: n, team: 2, q: [], st: {}, on: false };
     blasters.push(b);
-    dev.addEventListener("gattserverdisconnected", () => { b.on = false; b.chr = null; log(b, "!!", "disconnected"); render(); });
+    dev.addEventListener("gattserverdisconnected", () => {
+      b.on = false; b.chr = null;
+      log(b, "!!", b.base ? "disconnected (expected, it is playing in base mode)" : "disconnected, trying again in 3 s");
+      render();
+      // Like the official app: a blaster that is not in base mode gets a new connect every 3 s until it is back or removed.
+      retry(b);
+    });
     await connect(b);
   } catch (e) { if (e.name !== "NotFoundError") toast(e.message); }
 }
 
+const retry = (b) => !b.base && !b.gone && setTimeout(() => !b.on && !b.gone && !b.base && connect(b), 3000);
 async function connect(b) {
   if (b.on) return true;
+  if (b.connecting) return b.connecting;
+  return (b.connecting = connectNow(b).finally(() => (b.connecting = null)));
+}
+async function connectNow(b) {
   try {
     log(b, "..", `connecting to ${b.dev.name || b.dev.id}`);
     // Android can sit on a connect for 30 s or more: give up after 10 s so one blaster never stalls the rest.
@@ -220,7 +231,7 @@ async function connect(b) {
     b.on = true; log(b, "ok", "connected"); render();
     ["REQUEST_PLAYER_ID", "REQUEST_TEAM", "REQUEST_BLASTER_ATTRIBUTES", "REQUEST_FIRMWARE_VER", "REQUEST_BATTERY_LEVEL", "REQUEST_GAME_STATUS"].forEach((c) => send(b, c));
     return true;
-  } catch (e) { log(b, "!!", `connect failed: ${e.message}`); render(); return false; }
+  } catch (e) { log(b, "!!", `connect failed: ${e.message}`); render(); retry(b); return false; }
 }
 
 function onReport(b, bytes) {
@@ -247,6 +258,8 @@ setInterval(async () => {
     try {
       await (b.chr.properties.writeWithoutResponse ? b.chr.writeValueWithoutResponse(bytes) : b.chr.writeValueWithResponse(bytes));
       log(b, "->", `${P.hex(bytes)}  ${what}`);
+      if (bytes[0] === P.CMDS.ENGAGE_BASE_STATION[0]) b.base = true;
+      if (bytes[0] === P.CMDS.DISENGAGE_BASE_STATION[0]) b.base = false;
     } catch (e) { log(b, "!!", `write ${what} failed: ${e.message}`); }
     pending--;
   }
@@ -276,7 +289,7 @@ function render() {
     el.querySelector("[data-a=con]").onclick = () => connect(b);
     el.querySelector("[data-a=ask]").onclick = () => ["REQUEST_HIT_POINTS", "REQUEST_AMMO_LEVEL", "REQUEST_TEAM", "REQUEST_PLAYER_ID", "REQUEST_GAME_UPDATE", "REQUEST_GAME_STATUS", "REQUEST_BATTERY_LEVEL"].forEach((c) => send(b, c));
     el.querySelector("[data-a=beep]").onclick = () => send(b, "PLAY_SOUND", [0, 1]);
-    el.querySelector("[data-a=drop]").onclick = () => { blasters.splice(i, 1); b.dev.gatt.disconnect(); render(); };
+    el.querySelector("[data-a=drop]").onclick = () => { b.gone = true; blasters.splice(i, 1); b.dev.gatt.disconnect(); render(); };
     $("list").append(el);
   });
   renderTargets();
@@ -311,8 +324,8 @@ $("start").onclick = () => {
   each((b) => {
     send(b, "SET_PLAYER_AND_TEAM", [b.player, b.team]);
     send(b, "GAME_SETUP", [v("gInc"), v("gMax"), v("gLives"), v("gLen") * 60, v("gDrainAt"), v("gDrainEvery"), v("gDrainBy"), delay]);
-    send(b, "ENGAGE_BASE_STATION");
     send(b, "START_GAME", [delay]);
+    send(b, "ENGAGE_BASE_STATION"); // last: the blaster hangs up when it enters base mode, as the official app expects
   });
   toast("Game sent to every connected blaster");
 };

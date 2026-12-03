@@ -104,10 +104,12 @@ A hit from your own team heals instead of hurting, and the blaster works this ou
 This is how the official app runs a local multiplayer game without the phones staying connected the whole time, and it is what LibreLaser needs most.
 
 1. The phone connects to a blaster and sets it up: team, player ID, attributes and GAME_SETUP.
-2. It sends ENGAGE_BASE_STATION (0x58) and then START_GAME. The blaster now runs the match on its own, counts hits and knockouts, and the phone can disconnect.
+2. It sends START_GAME, then asks for the attributes, and when they arrive it sends ENGAGE_BASE_STATION (0x58) last (`BlasterController.DataReceived`, `MatchController.OnBlasterScanForKnown`). The blaster now runs the match on its own and counts hits and knockouts. It drops the connection itself when it enters base mode, and the app expects that: `BlasterManager.OnBleDisconnect` moves a blaster from "engaging base mode" to "base mode" instead of reporting an error.
 3. While a blaster is in this mode it says so in its Bluetooth advertisement. The manufacturer data is at least 12 bytes long and byte 11 holds the state: 0xDD normal, 0xAA game running, 0xEE game ending, 0xBB game over. The app calls blasters found this way "orphans" (`BlasterManager.OnEnterScanForAnyOrphan`).
 4. When the game ends, the phone reconnects to each blaster ("call to regroup" in the app). For every other player it sends REQUEST_STAT_ON_PLAYER and gets back how many times that player hit it and knocked it out, and it asks REQUEST_GAME_STATUS for the shots fired. Putting those answers from every blaster together gives the full scoreboard.
 5. DISENGAGE_BASE_STATION (0x59) puts the blaster back to normal.
+
+Outside base mode, the blaster does not reconnect by itself. The phone keeps its own player's blaster connected and, when the link drops, tries again every 3 seconds (`BlasterController.BlasterConnectionLoop`). The test bench does the same for every blaster that is not in base mode.
 
 In the official app every player brings a phone, and the phones talk to each other over Bluetooth, with one phone advertising its own service (`HostingManager`, `BaseModeProfile`, service UUIDs starting with `11111111-1111-1111-1111-1111111`). A web app cannot advertise or act as a Bluetooth server, so LibreLaser will do it another way: one phone connects to every blaster in turn to set it up and to collect the scores at the end. Base station mode makes that possible, because no blaster needs a phone during the game.
 
@@ -117,9 +119,9 @@ Web Bluetooth works in Chrome on Android, Windows, macOS, Linux and ChromeOS. It
 
 ## Still to find out on real blasters
 
-- Whether the order above (setup, engage, start) is the one the blasters expect, and what the 0.1 second gap does if we skip it.
+- Whether the order above (setup, start, engage) is the one the blasters expect, and what the 0.1 second gap does if we skip it.
 - The units of the GAME_SETUP fields, and what the unknown byte of REPORT_SHOT_FIRED means.
 - The LED colour indexes, sound indexes and volume range.
 - What firmware versions people's blasters have, and whether older ones answer all of this.
-- Whether a blaster in base station mode keeps its connection to the phone if the phone stays in range. If it does, the phone could read scores live during the game and there would be nothing to resync at the end.
+- Whether a blaster really hangs up on ENGAGE_BASE_STATION, as the app's code suggests, and whether it accepts a new connection while the game is still running.
 - How long a blaster keeps its game stats after the game, and whether turning it off loses them.
