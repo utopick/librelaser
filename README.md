@@ -16,6 +16,10 @@ Turn the blasters on, tap Add blaster once for each one and pick it from the lis
 
 `node --test tests/protocol.test.js` checks the protocol code inside `index.html`.
 
+## Licence
+
+LibreLaser is released under the [MIT licence](LICENSE).
+
 ## Not affiliated
 
 This project has nothing to do with Hasbro, and none of their code, images or sounds are in it.

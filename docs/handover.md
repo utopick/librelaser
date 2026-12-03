@@ -4,7 +4,7 @@ This file says where LibreLaser stands, so a new session (or a new person) can c
 
 ## 2026-12-04: first session
 
-**Where it stands.** LibreLaser is a test bench, not an app yet. `index.html` connects to several Laser Ops Pro blasters over Web Bluetooth, logs every message both ways, sends any of the 38 known commands (or raw bytes), starts a long-play game in base station mode and collects the scores afterwards with retries. `node --test tests/protocol.test.js` passes. None of it has met a real blaster yet: the owner plans to connect several blasters on 2026-12-05.
+**Where it stands.** The repo is public at github.com/utopick/librelaser under the MIT licence. LibreLaser is a test bench, not an app yet. `index.html` connects to several Laser Ops Pro blasters over Web Bluetooth, logs every message both ways, sends any of the 38 known commands (or raw bytes), starts a long-play game in base station mode and collects the scores afterwards with retries. `node --test tests/protocol.test.js` passes. None of it has met a real blaster yet: the owner plans to connect several blasters on 2026-12-05.
 
 **How we know the protocol.** Everything in `docs/PROTOCOL.md` was read from the official Android app (version 1.2.8). It is a Unity game whose logic is ordinary .NET code, and it was disassembled with `monodis` from Mono, which is installed on the owner's Mac. To look again, unzip the APK into a scratch folder (never into the repo) and run `monodis assets/bin/Data/Managed/Assembly-CSharp.dll`. The useful classes are `BlasterController` (every command and the report parser), `BlasterProfile` (the UUIDs), `BlasterManager` (scanning, reconnecting, orphans), `MatchControllerMPBaseStation` and `HostingManager` (the phone-to-phone hosting we do not copy). The APK itself stays out of the repo (`.gitignore` excludes `*.apk`), and so does anything else of Hasbro's.
 
@@ -28,7 +28,6 @@ Correct `PROTOCOL.md`, the manual and the matching diagram with whatever the log
 
 **Loose ends.**
 
-- The repo has no licence yet, so it is not open source in the legal sense until the owner picks one (MIT would match the Pocket apps' fonts and code rules).
 - There is no PWA manifest or service worker yet.
 - `watchAdvertisements` (to read a blaster's game state without connecting) needs a Chrome flag, so the page reconnects and asks instead.
 
